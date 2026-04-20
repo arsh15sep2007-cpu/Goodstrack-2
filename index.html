@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GoodsTrack System - Editorial Elite</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --purple-glow: #bf00ff;
+      --deep-violet: #4b0082;
+      --bg-black:    #050505;
+      --card-bg:     rgba(20, 20, 25, 0.85);
+      --border:      rgba(191, 0, 255, 0.2);
+      --text-main:   #e0e0e0;
+      --muted:       #888888;
+      --accent:      #bf00ff;
+      
+      --bg:        var(--bg-black);
+      --surface:   var(--card-bg);
+      --surface2:  rgba(30, 30, 35, 0.9);
+      --amber:     var(--purple-glow);
+      --amber-dim: #8800bb;
+      --green:     #00ff9d;
+      --red:       #ff3e3e;
+      --blue:      #66d9ff;
+      --text:      var(--text-main);
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Inter', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── ADDED EFFECTS ── */
+    #bg-effects {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .grid-layer {
+      position: absolute; inset: 0;
+      background-image: 
+        linear-gradient(rgba(191, 0, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(191, 0, 255, 0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+      z-index: 1;
+    }
+
+    .scanline {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 10px;
+      background: linear-gradient(to bottom, transparent, rgba(191, 0, 255, 0.08), transparent);
+      z-index: 2;
+      animation: sweep 8s linear infinite;
+    }
+    @keyframes sweep {
+      0% { top: -10%; }
+      100% { top: 110%; }
+    }
+
+    #orbCanvas {
+      position: absolute; inset: 0;
+      z-index: 0;
+    }
+
+    .fog-layer {
+      position: absolute; inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .fog-blob {
+      position: absolute;
+      background: radial-gradient(circle, rgba(191, 0, 255, 0.15) 0%, transparent 70%);
+      filter: blur(60px);
+      opacity: 0.35;
+    }
+    .blob-1 { width: 600px; height: 600px; top: -100px; left: -100px; animation: drift 20s infinite alternate; }
+    .blob-2 { width: 800px; height: 800px; bottom: -200px; right: -100px; animation: drift 28s infinite alternate-reverse; }
+    .blob-3 { width: 500px; height: 500px; top: 300px; left: 400px; animation: drift 35s infinite alternate; }
+
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); border-radius: 40%; }
+      100% { transform: translate(100px, 50px) scale(1.1); border-radius: 60%; }
+    }
+
+    /* Card Pulsing */
+    .card, .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(191, 0, 255, 0.08);
+      animation: cardPulse 3.5s infinite ease-in-out;
+      backdrop-filter: blur(8px);
+    }
+    @keyframes cardPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(191, 0, 255, 0.08); }
+      50% { box-shadow: 0 0 20px rgba(191, 0, 255, 0.18); }
+    }
+
+    /* Logo Glitch (Editorial Style) */
+    .logo {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -2px;
+      color: #fff;
+      position: relative;
+      text-transform: uppercase;
+      font-family: var(--sans);
+    }
+    .logo h1 {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -2px;
+      margin: 0;
+    }
+    .logo h1::before, .logo h1::after {
+      content: 'GoodsTrack';
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: var(--bg-black);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .logo h1::before {
+      left: 3px;
+      text-shadow: -3px 0 var(--purple-glow);
+      clip: rect(10px, 9999px, 20px, 0);
+      animation: glitch-1 5s infinite linear alternate-reverse;
+      z-index: -1;
+    }
+    .logo h1::after {
+      left: -3px;
+      text-shadow: -3px 0 #fff;
+      clip: rect(60px, 9999px, 70px, 0);
+      animation: glitch-2 5s infinite linear alternate-reverse;
+      z-index: -1;
+    }
+    @keyframes glitch-1 {
+      0% { opacity: 1; clip: rect(10px, 9999px, 20px, 0); }
+      5% { clip: rect(50px, 9999px, 55px, 0); }
+      10% { clip: rect(30px, 9999px, 40px, 0); }
+      15% { clip: rect(80px, 9999px, 90px, 0); }
+      20% { opacity: 0; clip: rect(10px, 9999px, 25px, 0); }
+      100% { opacity: 0; }
+    }
+    @keyframes glitch-2 {
+      0% { opacity: 1; clip: rect(60px, 9999px, 70px, 0); }
+      5% { clip: rect(20px, 9999px, 25px, 0); }
+      10% { clip: rect(50px, 9999px, 60px, 0); }
+      15% { clip: rect(10px, 9999px, 20px, 0); }
+      20% { opacity: 0; clip: rect(70px, 9999px, 85px, 0); }
+      100% { opacity: 0; }
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 30px 60px;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+    .header-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      gap: 30px;
+      padding: 15px 60px;
+      background: transparent;
+      border-bottom: 1px solid var(--border);
+      position: relative; z-index: 90;
+    }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: color .3s;
+      cursor: pointer;
+    }
+    nav a:hover, nav a.active {
+      color: #fff;
+    }
+    nav a.active { color: var(--amber); }
+
+    /* ── MAIN ── */
+    main { padding: 50px 60px; max-width: 1200px; margin: 0 auto; position: relative; z-index: 10; display: flex; flex-direction: column; gap: 40px; }
+
+    /* ── STATS ROW ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 25px;
+    }
+    .stat-card {
+      padding: 25px;
+      display: flex; flex-direction: column;
+      animation: fadeUp .6s ease both;
+    }
+    .stat-card::after { display: none; }
+    .stat-label {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--muted);
+      text-transform: uppercase;
+      order: 2;
+    }
+    .stat-value {
+      font-family: var(--sans);
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--amber);
+      margin-bottom: 5px;
+      order: 1;
+    }
+    .stat-card.green  .stat-value { color: var(--green); }
+    .stat-card.blue   .stat-value { color: var(--blue); }
+    .stat-card.red    .stat-value { color: var(--red); }
+
+    /* ── GRID LAYOUT ── */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+
+    /* ── CARD ── */
+    .card {
+      padding: 35px;
+      animation: fadeUp .7s ease both;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #fff;
+      margin-bottom: 25px;
+      border-left: 4px solid var(--amber);
+      padding-left: 15px;
+    }
+    .card-title::before { display: none; }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 20px; }
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    input[type="text"], select {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 4px;
+      padding: 12px 16px;
+      font-size: 14px;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--amber);
+      box-shadow: none;
+    }
+
+    /* ── BUTTON ── */
+    .btn {
+      padding: 14px 24px;
+      border-radius: 4px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .btn-primary {
+      background: var(--amber);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #8e00c3;
+      box-shadow: 0 0 30px rgba(191,0,255,0.3);
+    }
+
+    /* ── LIST STYLING (Editorial Table Look) ── */
+    .shipment-list { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+    .shipment-item {
+      display: grid;
+      grid-template-columns: 2fr 1.5fr 1fr;
+      align-items: center;
+      padding: 18px 25px;
+      margin-bottom: 0;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      border-radius: 0;
+      transition: background .2s;
+    }
+    .shipment-item:last-child { border-bottom: none; }
+    .shipment-item:hover {
+      background: rgba(191,0,255,0.05);
+      transform: none;
+    }
+    .shipment-name { font-size: 15px; font-weight: 700; color: #fff; }
+    .shipment-id { order: -1; margin-bottom: 0; color: var(--muted); font-size: 11px; }
+    .shipment-route { font-size: 13px; }
+    
+    /* Progress & Tracker editorial look */
+    .track-result {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+    }
+    .progress-bar { height: 4px; background: rgba(255,255,255,0.1); }
+
+    .view-section { display: none; flex-direction: column; gap: 40px; animation: fadeUp .5s ease both; }
+    .view-section.active { display: flex; }
+
+    /* Inventory Table Style */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th { text-align: left; padding: 15px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    .data-table td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; }
+    .qty-tag { font-family: var(--mono); color: var(--amber); font-weight: 700; }
+
+    /* Distributor Card Style */
+    .dist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .dist-card { padding: 25px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); transition: transform 0.2s; cursor: pointer; }
+    .dist-card:hover { transform: translateY(-5px); border-color: var(--amber); }
+    .dist-rating { color: #ffcc00; font-size: 12px; margin-bottom: 10px; }
+
+    /* Timeline styling for Track section */
+    .timeline { position: relative; padding-left: 20px; border-left: 2px solid var(--border); margin-top: 20px; }
+    .timeline-item { position: relative; margin-bottom: 20px; }
+    .timeline-item::before { content: ''; position: absolute; left: -27px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--amber); border: 3px solid var(--bg); }
+    .timeline-date { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+    .timeline-desc { font-size: 13px; font-weight: 600; }
+
+    /* ── BADGE ── */
+    .badge {
+      border-radius: 4px;
+      padding: 5px 12px;
+      font-size: 10px;
+    }
+    .badge::before { display: none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      header, nav, main { padding-left: 30px; padding-right: 30px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="bg-effects">
+  <div class="grid-layer"></div>
+  <div class="scanline"></div>
+  <canvas id="orbCanvas"></canvas>
+  <div class="fog-layer">
+    <div class="fog-blob blob-1"></div>
+    <div class="fog-blob blob-2"></div>
+    <div class="fog-blob blob-3"></div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📦</div>
+    <h1 id="logoText">GoodsTrack</h1>
+  </div>
+  <span class="header-badge">SYSTEM STATUS: <span style="color:var(--green)">OPTIMIZED</span> | 19:42:01 UTC</span>
+</header>
+
+<nav id="topNav">
+  <a class="active" onclick="switchView('dashboard')">Dashboard</a>
+  <a onclick="switchView('track')">Track</a>
+  <a onclick="switchView('inventory')">Inventory</a>
+  <a onclick="switchView('distributors')">Distributors</a>
+</nav>
+
+<main>
+  <!-- Dashboard Section -->
+  <div id="view-dashboard" class="view-section active">
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-card amber" style="animation-delay:.05s">
+        <div class="stat-label">Total Shipments</div>
+        <div class="stat-value" id="stat-total">0</div>
+      </div>
+      <div class="stat-card amber" style="animation-delay:.1s">
+        <div class="stat-label">In Transit</div>
+        <div class="stat-value" id="stat-transit">0</div>
+      </div>
+      <div class="stat-card green" style="animation-delay:.15s">
+        <div class="stat-label">Delivered</div>
+        <div class="stat-value" id="stat-delivered">0</div>
+      </div>
+      <div class="stat-card red" style="animation-delay:.2s">
+        <div class="stat-label">Delayed</div>
+        <div class="stat-value" id="stat-delayed">0</div>
+      </div>
+    </div>
+
+    <!-- Top Grid: Create + Track -->
+    <div class="grid">
+      <!-- Create Shipment -->
+      <div class="card" style="animation-delay:.25s">
+        <div class="card-title">New Shipment</div>
+        <div class="form-group">
+          <label>Product Name</label>
+          <input type="text" id="product" placeholder="e.g. Electronic Components"/>
+        </div>
+        <div class="form-group">
+          <label>Origin</label>
+          <input type="text" id="from" placeholder="e.g. Chennai"/>
+        </div>
+        <div class="form-group">
+          <label>Destination</label>
+          <input type="text" id="to" placeholder="e.g. Mumbai"/>
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="priority">
+            <option value="Standard">Standard</option>
+            <option value="Express">Express</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="createShipment()">＋ Create Shipment</button>
+      </div>
+
+      <!-- Track Shipment -->
+      <div class="card" style="animation-delay:.3s">
+        <div class="card-title">Track Shipment</div>
+        <div class="form-group">
+          <label>Product Name or ID</label>
+          <input type="text" id="trackId" placeholder="Enter product name…"/>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="btn btn-primary" style="flex:1" onclick="trackShipment()">🔍 Track</button>
+          <button class="btn btn-ghost" onclick="clearTrack()">✕</button>
+        </div>
+
+        <div class="track-result" id="trackResult">
+          <div class="track-info">
+            <div class="product-name" id="tr-name"></div>
+            <div class="track-route">
+              <span class="loc" id="tr-from"></span>
+              <span style="color:var(--amber)"> ──▶ </span>
+              <span class="loc" id="tr-to"></span>
+            </div>
+          </div>
+          <div id="tr-badge"></div>
+          <div class="progress-bar" id="tr-progbar" style="display:none">
+            <div class="progress-fill" id="tr-prog"></div>
+          </div>
+          <div class="stage-labels" id="tr-stages" style="display:none">
+            <span>Pending</span><span>In Transit</span><span>Delivered</span>
+          </div>
+          <div style="margin-top:10px;font-family:var(--mono);font-size:.72rem;color:var(--muted)" id="tr-meta"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shipment List -->
+    <div class="card" style="animation-delay:.35s">
+      <div class="card-title" style="justify-content:space-between;display:flex;align-items:center">
+        <span>Recent Shipments</span>
+        <span id="list-count" style="font-family:var(--mono);font-size:.75rem;color:var(--muted)">0 records</span>
+      </div>
+      <ul class="shipment-list" id="list"></ul>
+      <div class="empty-state" id="emptyState">
+        <div class="icon">📭</div>
+        <p>No shipments yet. Create your first one above.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Track View -->
+  <div id="view-track" class="view-section">
+    <div class="card">
+      <div class="card-title">Global Fleet Status</div>
+      <div style="height:300px; background: rgba(255,255,255,0.05); border-radius: 8px; display:grid; place-items: center; color: var(--muted); border: 1px dashed var(--border);">
+        <div style="text-align:center">
+          <div style="font-size: 2rem">🗺️</div>
+          <p>Global Tracking Visualization - Live Map</p>
+          <p style="font-size: 10px; opacity: 0.6; margin-top: 10px;">Inter-region fleet coordination active</p>
+        </div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">Detailed Trace</div>
+        <div class="form-group">
+          <label>Live Tracking ID</label>
+          <input type="text" id="activeTrackId" placeholder="Input GT-XXXX..." onkeyup="detailedTrace()"/>
+        </div>
+        <div id="trace-details" style="display:none">
+          <div style="font-size: 18px; font-weight: 900; color: var(--amber); margin-bottom: 5px;" id="trace-name">---</div>
+          <div class="timeline" id="trace-timeline">
+            <!-- Timeline items injected here -->
+          </div>
+        </div>
+        <div id="trace-empty" style="color: var(--muted); text-align: center; padding: 20px;">
+          Enter a valid ID above to see full lifecycle timeline
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Exception Report</div>
+        <div id="exception-list">
+          <div style="padding: 10px; border-radius: 4px; background: rgba(255, 62, 62, 0.1); border-left: 3px solid var(--red); color: var(--red); font-size: 12px; margin-bottom: 10px;">
+            <b>GT-1003 [Delayed]</b> - Cargo hold delay in Pune Terminal. ETA +24h.
+          </div>
+          <div style="padding: 10px; border-radius: 4px; background: rgba(191, 0, 255, 0.05); color: var(--muted); font-size: 11px; text-align:center">
+            No other critical anomalies detected.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory View -->
+  <div id="view-inventory" class="view-section">
+    <div class="card">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Product Inventory</span>
+        <button class="mini-btn" onclick="toast('Adding Inventory...')">+ Add Item</button>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Item Name</th>
+            <th>Location</th>
+            <th>Stock</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="inventory-list">
+          <!-- Inventory items injected here -->
+        </tbody>
+      </table>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">Warehouse Metrics</div>
+        <div style="display:flex; flex-direction:column; gap:15px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:5px;">
+              <span>Chennai Hub Capacity</span>
+              <span>85%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:85%; background:var(--amber)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:5px;">
+              <span>Mumbai Logistics Center</span>
+              <span>42%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:42%; background:var(--green)"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Supply Alerts</div>
+        <div style="display:flex; align-items:center; gap:15px; background: rgba(255, 204, 0, 0.05); padding: 15px; border-radius: 6px; border: 1px solid rgba(255, 204, 0, 0.2);">
+          <span style="font-size: 24px">⚠️</span>
+          <div style="font-size: 12px">
+            <b>Low Stock Alert:</b> Electronic Components (Chennai Hub) below safety threshold.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Distributors View -->
+  <div id="view-distributors" class="view-section">
+    <div class="card">
+      <div class="card-title">Verified Partners</div>
+      <div class="dist-grid" id="distributor-list">
+        <!-- Distributor cards injected here -->
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Contractual Obligations</div>
+      <div style="font-size: 13px; color: var(--muted);">
+        All active distributors are currently operating under the <b>Q2-2026 Master Logistics Agreement</b>. Premium partners (Platinum Status) are subject to accelerated SLAs.
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Toast -->
+<div id="toast">✓ <span id="toastMsg"></span></div>
+
+<script>
+  let shipments = [];
+  let idCounter = 1000;
+
+  let inventory = [
+    { sku: 'ELC-101', name: 'Electronic Components', loc: 'Chennai Hub', stock: 120, status: 'Active' },
+    { sku: 'TEX-202', name: 'Textile Rolls', loc: 'Coimbatore Hub', stock: 450, status: 'Active' },
+    { sku: 'AUT-303', name: 'Auto Parts', loc: 'Mumbai Logistics', stock: 85, status: 'Low' },
+    { sku: 'MED-404', name: 'Medical Kits', loc: 'Delhi Central', stock: 200, status: 'Active' },
+  ];
+
+  let distributors = [
+    { name: 'SwiftFlow Ltd.', region: 'South Asia', rating: 4.8, active: 12 },
+    { name: 'GlobalLink Logistics', region: 'Europe', rating: 4.5, active: 8 },
+    { name: 'SkyCargo Inter', region: 'Middle East', rating: 4.9, active: 15 },
+    { name: 'Maritime Prime', region: 'Oceania', rating: 4.2, active: 5 },
+  ];
+
+  function switchView(viewId) {
+    // Nav update
+    const navLinks = document.querySelectorAll('#topNav a');
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.textContent.toLowerCase() === viewId) link.classList.add('active');
+    });
+
+    // View toggle
+    const sections = document.querySelectorAll('.view-section');
+    sections.forEach(sec => sec.classList.remove('active'));
+    document.getElementById('view-' + viewId).classList.add('active');
+
+    // Run specific view loaders
+    if (viewId === 'inventory') renderInventory();
+    if (viewId === 'distributors') renderDistributors();
+  }
+
+  const statusConfig = {
+    'Pending':     { cls: 'badge-pending',   prog: 5,   color: 'var(--blue)',  label: 'PENDING' },
+    'In Transit':  { cls: 'badge-transit',   prog: 55,  color: 'var(--amber)', label: 'IN TRANSIT' },
+    'Delivered':   { cls: 'badge-delivered', prog: 100, color: 'var(--green)', label: 'DELIVERED' },
+    'Delayed':     { cls: 'badge-delayed',   prog: 40,  color: 'var(--red)',   label: 'DELAYED' },
+  };
+
+  function genId() {
+    return 'GT-' + (++idCounter);
+  }
+
+  function createShipment() {
+    const product  = document.getElementById('product').value.trim();
+    const from     = document.getElementById('from').value.trim();
+    const to       = document.getElementById('to').value.trim();
+    const priority = document.getElementById('priority').value;
+
+    if (!product || !from || !to) {
+      toast('⚠ Please fill in all fields', true); return;
+    }
+
+    const shipment = {
+      id: genId(),
+      product, from, to, priority,
+      status: 'Pending',
+      created: new Date().toLocaleString('en-IN', {dateStyle:'short', timeStyle:'short'}),
+      history: [
+        { date: new Date().toLocaleString(), desc: 'Order processed for shipment.' }
+      ]
+    };
+    shipments.unshift(shipment);
+
+    // Clear
+    document.getElementById('product').value = '';
+    document.getElementById('from').value    = '';
+    document.getElementById('to').value      = '';
+
+    renderList();
+    updateStats();
+    toast('Shipment ' + shipment.id + ' created');
+  }
+
+  function renderList() {
+    const list   = document.getElementById('list');
+    const empty  = document.getElementById('emptyState');
+    const count  = document.getElementById('list-count');
+    list.innerHTML = '';
+
+    count.textContent = shipments.length + ' record' + (shipments.length !== 1 ? 's' : '');
+
+    if (!shipments.length) { empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+
+    shipments.forEach((s, idx) => {
+      const cfg = statusConfig[s.status] || statusConfig['In Transit'];
+      const li  = document.createElement('li');
+      li.className = 'shipment-item';
+      li.style.animationDelay = (idx * .04) + 's';
+      li.innerHTML = `
+        <div class="shipment-left">
+          <div class="shipment-name">${s.product}
+            <span style="font-size:.68rem;color:var(--muted);margin-left:6px;font-family:var(--mono)">[${s.priority}]</span>
+          </div>
+          <div class="shipment-route">
+            <span>${s.from}</span><span class="arrow">▶</span><span>${s.to}</span>
+          </div>
+          <div class="item-actions">
+            ${Object.keys(statusConfig).map(st =>
+              `<span class="mini-btn" onclick="changeStatus(${idx},'${st}')">${st}</span>`
+            ).join('')}
+          </div>
+        </div>
+        <div class="shipment-right">
+          <span class="shipment-id">${s.id}</span>
+          <span class="badge ${cfg.cls}">${cfg.label}</span>
+        </div>`;
+      list.appendChild(li);
+    });
+  }
+
+  function renderInventory() {
+    const list = document.getElementById('inventory-list');
+    list.innerHTML = '';
+    inventory.forEach(item => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="tag-id">#${item.sku}</td>
+        <td style="font-weight:700">${item.name}</td>
+        <td style="font-size:12px; color:var(--muted)">${item.loc}</td>
+        <td class="qty-tag">${item.stock} units</td>
+        <td><span class="badge ${item.status === 'Low' ? 'badge-delayed' : 'badge-delivered'}">${item.status}</span></td>
+        <td><button class="mini-btn" onclick="adjustQty('${item.sku}')">Adjust</button></td>
+      `;
+      list.appendChild(tr);
+    });
+  }
+
+  function adjustQty(sku) {
+    const item = inventory.find(i => i.sku === sku);
+    if (!item) return;
+    const amount = prompt('Adjust quantity (e.g. +10 or -5):', '+0');
+    if (amount) {
+      const val = parseInt(amount);
+      if (!isNaN(val)) {
+        item.stock += val;
+        renderInventory();
+        toast(`${sku} adjusted by ${val}`);
+      }
+    }
+  }
+
+  function renderDistributors() {
+    const list = document.getElementById('distributor-list');
+    list.innerHTML = '';
+    distributors.forEach(d => {
+      const div = document.createElement('div');
+      div.className = 'dist-card';
+      div.innerHTML = `
+        <div style="font-size:16px; font-weight:900; color:#fff; margin-bottom:5px;">${d.name}</div>
+        <div class="dist-rating">★★★★★ ${d.rating}</div>
+        <div style="font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:10px;">${d.region}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-family:var(--mono); font-size:12px; color:var(--amber)">${d.active} Active Contracts</span>
+          <span class="badge badge-pending">Gold Partner</span>
+        </div>
+      `;
+      div.onclick = () => toast(`Opening details for ${d.name}...`);
+      list.appendChild(div);
+    });
+  }
+
+  function detailedTrace() {
+    const query = document.getElementById('activeTrackId').value.trim();
+    const details = document.getElementById('trace-details');
+    const empty = document.getElementById('trace-empty');
+    const nameEl = document.getElementById('trace-name');
+    const timelineEl = document.getElementById('trace-timeline');
+
+    const found = shipments.find(s => s.id === query);
+    if (!found) {
+      details.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+
+    details.style.display = 'block';
+    empty.style.display = 'none';
+    nameEl.textContent = found.product;
+
+    timelineEl.innerHTML = '';
+    found.history.forEach(h => {
+      const item = document.createElement('div');
+      item.className = 'timeline-item';
+      item.innerHTML = `
+        <div class="timeline-date">${h.date}</div>
+        <div class="timeline-desc">${h.desc}</div>
+      `;
+      timelineEl.appendChild(item);
+    });
+  }
+
+  function changeStatus(idx, status) {
+    const s = shipments[idx];
+    s.status = status;
+    s.history.push({ date: new Date().toLocaleString(), desc: `Status changed to ${status}.` });
+    renderList();
+    updateStats();
+    toast(s.id + ' → ' + status);
+  }
+
+  function updateStats() {
+    document.getElementById('stat-total').textContent     = shipments.length;
+    document.getElementById('stat-transit').textContent   = shipments.filter(s => s.status === 'In Transit').length;
+    document.getElementById('stat-delivered').textContent = shipments.filter(s => s.status === 'Delivered').length;
+    document.getElementById('stat-delayed').textContent   = shipments.filter(s => s.status === 'Delayed').length;
+  }
+
+  function trackShipment() {
+    const query  = document.getElementById('trackId').value.trim().toLowerCase();
+    const result = document.getElementById('trackResult');
+    const found  = shipments.find(s =>
+      s.product.toLowerCase().includes(query) || s.id.toLowerCase() === query
+    );
+
+    result.className = 'track-result visible';
+    document.getElementById('tr-progbar').style.display = 'flex';
+    document.getElementById('tr-stages').style.display  = 'flex';
+
+    if (!found) {
+      result.classList.add('error');
+      document.getElementById('tr-name').textContent = '❌ Shipment not found';
+      document.getElementById('tr-from').textContent = '';
+      document.getElementById('tr-to').textContent   = '';
+      document.getElementById('tr-badge').innerHTML  = '';
+      document.getElementById('tr-meta').textContent = '';
+      document.getElementById('tr-progbar').style.display = 'none';
+      document.getElementById('tr-stages').style.display  = 'none';
+      return;
+    }
+
+    result.classList.remove('error');
+    const cfg = statusConfig[found.status] || statusConfig['In Transit'];
+    document.getElementById('tr-name').textContent  = found.product;
+    document.getElementById('tr-from').textContent  = found.from;
+    document.getElementById('tr-to').textContent    = found.to;
+    document.getElementById('tr-badge').innerHTML   = `<span class="badge ${cfg.cls}">${cfg.label}</span>`;
+    document.getElementById('tr-meta').textContent  = `ID: ${found.id} · Priority: ${found.priority} · Added: ${found.created}`;
+
+    const fill = document.getElementById('tr-prog');
+    fill.style.width      = '0%';
+    fill.style.background = cfg.color;
+    setTimeout(() => fill.style.width = cfg.prog + '%', 50);
+  }
+
+  function clearTrack() {
+    document.getElementById('trackId').value = '';
+    document.getElementById('trackResult').className = 'track-result';
+  }
+
+  let toastTimer;
+  function toast(msg, warn = false) {
+    const el  = document.getElementById('toast');
+    const txt = document.getElementById('toastMsg');
+    txt.textContent  = msg;
+    el.style.borderColor = warn ? 'var(--red)' : 'var(--amber)';
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  // Demo data initialization
+  ['Electronic Components|Chennai|Mumbai|Express|In Transit',
+   'Textile Rolls|Coimbatore|Delhi|Standard|Delivered',
+   'Auto Parts|Pune|Bengaluru|Urgent|Delayed'].forEach(row => {
+    const [product, from, to, priority, status] = row.split('|');
+    const shipmentId = genId();
+    shipments.push({ 
+      id: shipmentId, product, from, to, priority, status,
+      created: new Date().toLocaleString('en-IN', {dateStyle:'short', timeStyle:'short'}),
+      history: [
+        { date: '17/04/26, 09:12 AM', desc: 'Shipment created.' },
+        { date: '17/04/26, 11:45 AM', desc: `In-transit scan at origin hub.` }
+      ]
+    });
+  });
+
+  renderList();
+  updateStats();
+
+  /* ── FLOATING ORBS ── */
+  const canvas = document.getElementById('orbCanvas');
+  const ctx = canvas.getContext('2d');
+  let orbs = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  class Orb {
+    constructor() {
+      this.reset();
+    }
+    reset() {
+      this.radius = 4 + Math.random() * 14;
+      this.x = Math.random() * canvas.width;
+      this.y = Math.random() * canvas.height;
+      this.vx = (Math.random() - 0.5) * 0.5;
+      this.vy = (Math.random() - 0.5) * 0.5;
+      this.hue = Math.random() > 0.5 ? 285 : 270; // shades of bright purple and violet
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+
+      if (this.x < -this.radius) this.x = canvas.width + this.radius;
+      if (this.x > canvas.width + this.radius) this.x = -this.radius;
+      if (this.y < -this.radius) this.y = canvas.height + this.radius;
+      if (this.y > canvas.height + this.radius) this.y = -this.radius;
+    }
+    draw() {
+      ctx.beginPath();
+      const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius);
+      grad.addColorStop(0, `hsla(${this.hue}, 100%, 50%, 0.8)`);
+      grad.addColorStop(1, `hsla(${this.hue}, 100%, 30%, 0)`);
+      
+      ctx.fillStyle = grad;
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = `hsla(${this.hue}, 100%, 50%, 0.4)`;
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function initOrbs() {
+    orbs = [];
+    for (let i = 0; i < 22; i++) {
+      orbs.push(new Orb());
+    }
+  }
+
+  function animateOrbs() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    orbs.forEach(orb => {
+      orb.update();
+      orb.draw();
+    });
+    requestAnimationFrame(animateOrbs);
+  }
+
+  initOrbs();
+  animateOrbs();
+</script>
+</body>
+</html>
